@@ -1,0 +1,5 @@
+# OPTIONAL: audio file / recording -> text (FREE, local Whisper).
+# Pehli dafa ~150 MB model download hota hai (internet chahiye), phir offline chalta hai.
+# Agar yeh install na ho (naye Python versions par kabhi hota hai) to
+# OPENAI_API_KEY set karke OpenAI Whisper bhi use ho sakta hai.
+faster-whisper>=1.0

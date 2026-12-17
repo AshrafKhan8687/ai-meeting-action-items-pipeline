@@ -1,0 +1,206 @@
+<!--
+  index.html — FRONTEND (sirf structure). Logic script.js mein hai, jo backend
+  (FastAPI, http://127.0.0.1:8000) ko fetch() se call karta hai.
+  Isko Live Server se kholo; backend alag terminal mein chalta rehna chahiye.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Meeting-to-Action-Items Pipeline for SMBs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="badge">Semester Project · 2026</span>
+      <h1>AI Meeting-to-Action-Items Pipeline <span class="accent">for SMBs</span></h1>
+      <p class="subtitle">
+        Turn live or recorded meetings into verified, trackable work items —
+        with human approval before anything reaches your tools.
+      </p>
+
+      <ol class="pipeline">
+        <li>Live / Audio / Text</li>
+        <li>Transcript</li>
+        <li>AI Extraction</li>
+        <li>Validation</li>
+        <li>Human Review</li>
+        <li>MCP Dispatch</li>
+        <li>Trello · Notion · Slack</li>
+      </ol>
+
+      <div id="backend-status" class="status-pill status-checking">Checking backend…</div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============ STEP 1: INPUT ============ -->
+    <section class="card">
+      <div class="card-head"><span class="step-num">1</span><h2>Meeting Transcript</h2></div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="paste" type="button">📝 Paste text</button>
+        <button class="tab" data-tab="live" type="button">🎤 Live mic</button>
+        <button class="tab" data-tab="audio" type="button">🎙️ Audio record / upload</button>
+        <button class="tab" data-tab="file" type="button">📄 Transcript file</button>
+      </div>
+
+      <!-- Tab: paste -->
+      <div class="tab-panel active" id="panel-paste">
+        <p class="hint-text">
+          Transcript neeche box mein paste karo, ya sample load karo. Speaker labels
+          (<code>Ahmed: I will…</code>) aur timestamps bhi chalte hain.
+        </p>
+        <button id="btn-load-sample" class="btn-secondary btn-small" type="button">Load sample transcript</button>
+      </div>
+
+      <!-- Tab: live mic -->
+      <div class="tab-panel" id="panel-live">
+        <p class="hint-text">
+          Zoom / Google Meet call ke dauran laptop ka mic aur speakers on rakho — browser live sunkar
+          text likhta jayega. Chrome ya Edge chahiye (free, koi API key nahi).
+        </p>
+        <div class="row">
+          <select id="live-lang" class="select-inline" aria-label="Speech language">
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-IN">English (India)</option>
+            <option value="ur-PK">Urdu (Pakistan)</option>
+          </select>
+          <button id="btn-live-start" class="btn-primary btn-small" type="button">🎤 Start listening</button>
+          <button id="btn-live-stop" class="btn-danger btn-small" type="button" disabled>⏹ Stop</button>
+          <span id="live-status" class="rec-status"></span>
+        </div>
+        <div id="live-interim" class="interim" aria-live="polite"></div>
+      </div>
+
+      <!-- Tab: audio -->
+      <div class="tab-panel" id="panel-audio">
+        <div id="audio-capability" class="notice">Checking transcription engine…</div>
+        <div class="row">
+          <select id="audio-lang" class="select-inline" aria-label="Audio language">
+            <option value="en">English</option>
+            <option value="auto">Auto-detect</option>
+            <option value="ur">Urdu</option>
+          </select>
+          <button id="btn-rec-start" class="btn-primary btn-small" type="button">🔴 Record</button>
+          <button id="btn-rec-stop" class="btn-danger btn-small" type="button" disabled>⏹ Stop &amp; transcribe</button>
+          <span id="rec-timer" class="rec-status"></span>
+        </div>
+        <div class="row">
+          <label class="file-label">
+            📁 Upload audio file
+            <input type="file" id="audio-file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.mp4" />
+          </label>
+          <span class="hint-text inline">mp3, wav, m4a, webm, ogg (max 25 MB)</span>
+        </div>
+        <audio id="rec-preview" controls hidden></audio>
+        <div id="audio-status" class="rec-status"></div>
+      </div>
+
+      <!-- Tab: transcript file -->
+      <div class="tab-panel" id="panel-file">
+        <p class="hint-text">
+          Zoom / Google Meet / Teams ka transcript file upload karo (<code>.vtt</code>, <code>.srt</code>, <code>.txt</code>).
+          Timestamps khud hata diye jate hain.
+        </p>
+        <label class="file-label">
+          📁 Choose transcript file
+          <input type="file" id="text-file" accept=".txt,.vtt,.srt,.md,text/plain" />
+        </label>
+      </div>
+
+      <label class="field-label" for="transcript-input">Transcript <span class="muted">(extract karne se pehle edit kar sakte ho)</span></label>
+      <textarea id="transcript-input" rows="8"
+        placeholder="Ahmed will fix the login bug by Friday.
+Sara will prepare the presentation by Monday.
+Ali will review the project report by Wednesday."></textarea>
+
+      <div class="row">
+        <label class="field-inline">
+          Meeting date
+          <input type="date" id="meeting-date" />
+        </label>
+        <label class="checkbox-label" id="ai-label">
+          <input type="checkbox" id="use-ai-checkbox" />
+          <span id="ai-label-text">Use AI extraction (needs OPENAI_API_KEY on backend)</span>
+        </label>
+      </div>
+
+      <div class="row">
+        <button id="btn-extract" class="btn-primary" type="button">🔍 Extract Action Items</button>
+        <button id="btn-clear" class="btn-secondary" type="button">Clear transcript</button>
+      </div>
+      <p id="extract-mode-label" class="mode-label"></p>
+      <p id="extract-notice" class="notice-text"></p>
+      <p id="extract-error" class="error-text"></p>
+    </section>
+
+    <!-- ============ STEP 2 ============ -->
+    <section class="card">
+      <div class="card-head">
+        <span class="step-num">2</span><h2>Review &amp; Approve Tasks</h2>
+        <span id="task-summary" class="summary"></span>
+      </div>
+      <div id="tasks-container">
+        <p class="empty-hint">No tasks yet. Extract action items from a transcript above.</p>
+      </div>
+    </section>
+
+    <!-- ============ STEP 3 ============ -->
+    <section class="card">
+      <div class="card-head">
+        <span class="step-num">3</span><h2>Structured JSON Output</h2>
+        <span class="head-actions">
+          <button id="btn-copy-json" class="btn-secondary btn-small" type="button">Copy</button>
+          <button id="btn-download-json" class="btn-secondary btn-small" type="button">⬇ Export approved (JSON)</button>
+        </span>
+      </div>
+      <p class="hint-text">
+        Preview = schema fields + review status. <strong>Export</strong> sirf approved tasks deta hai
+        (<a id="export-link" href="http://127.0.0.1:8000/api/export" target="_blank" rel="noopener">/api/export</a>).
+      </p>
+      <pre id="json-output" class="json-box">JSON output will appear here after extraction.</pre>
+    </section>
+
+    <!-- ============ STEP 4 ============ -->
+    <section class="card">
+      <div class="card-head"><span class="step-num">4</span><h2>Dispatch to External Tools</h2></div>
+      <p class="hint-text">
+        Integrations are <strong>simulated</strong> for this prototype — no real Trello, Notion,
+        or Slack account is contacted. Only approved tasks can be dispatched.
+      </p>
+      <div id="dispatch-container">
+        <p class="empty-hint">Approve at least one task above to enable dispatch.</p>
+      </div>
+    </section>
+
+    <!-- ============ STEP 5 ============ -->
+    <section class="card">
+      <div class="card-head"><span class="step-num">5</span><h2>Audit Trail</h2></div>
+      <div id="audit-container">
+        <p class="empty-hint">No activity yet.</p>
+      </div>
+    </section>
+
+    <div class="row center">
+      <button id="btn-reset" class="btn-danger" type="button">🗑️ Reset session</button>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p><strong>Presented by:</strong>
+      Abdul Rehamn Dilshad Ali (70176725) · Ashraf Khan (70174943) ·
+      Muhammad Saqlain (70177492) · Noor Fatima (70176435)</p>
+    <p class="footer-sub">Backend: Python FastAPI &nbsp;|&nbsp; Frontend: HTML · CSS · JavaScript</p>
+  </footer>
+
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

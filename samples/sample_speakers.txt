@@ -1,0 +1,6 @@
+[00:00:05] Ahmed: Good morning everyone, let's start.
+[00:00:20] Ahmed: I'll fix the login bug by Friday.
+[00:00:41] Sara: I will prepare the presentation slides by Monday.
+[00:01:02] Ali: Sounds good. Hamza, can you test the payment gateway by tomorrow?
+[00:01:15] Hamza: Sure. Also, Zainab needs to update the client proposal by next Tuesday.
+[00:01:40] Ali: Great. We will release the new version by the end of the week.
