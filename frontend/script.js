@@ -13,7 +13,7 @@
    ============================================================================ */
 
 // Backend ka address. Port badle to sirf yeh ek line badalni hai.
-const BACKEND_URL = "http://127.0.0.1:8000";
+const BACKEND_URL = "https://backend-rust-three-25.vercel.app";
 
 const SAMPLE_TRANSCRIPT =
   "Ahmed will fix the login bug by Friday.\n" +
